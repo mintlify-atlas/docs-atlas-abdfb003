@@ -1,0 +1,128 @@
+---
+title: "Self-host YouEyeSea on PostgreSQL with your CSV data"
+description: "Run YouEyeSea locally or on your own server using UIC CSV grade files, a PostgreSQL database, and Node.js. Full setup walkthrough included."
+---
+
+Self-hosting YouEyeSea lets you run the full dashboard against your own copy of the grade distribution data. This is useful if you want to contribute to development, experiment with the codebase, or adapt it for another institution's data.
+
+<Warning>
+  YouEyeSea is licensed under [AGPL-3.0](https://opensource.org/license/agpl-v3). If you distribute a modified version — including running a public instance — you must release your source changes under the same license. Review `LICENSE.txt` in the repository before deploying publicly.
+</Warning>
+
+## Prerequisites
+
+Before you begin, make sure you have the following:
+
+- **Node.js** v19 or higher
+- **PostgreSQL** — a running instance you can connect to
+- **UIC grade distribution CSV files** — downloadable from the [UIC Office of Institutional Research](https://oir.uic.edu/data/student-data/grade-distribution/)
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the YouEyeSea repository from GitHub and enter the project directory.
+
+    ```bash
+    git clone https://github.com/alexjohntomy/you-eye-sea
+    cd you-eye-sea
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all Node.js dependencies. The `postinstall` script runs `prisma generate` automatically to generate the Prisma client from the schema.
+
+    <CodeGroup>
+      ```bash npm
+      npm install
+      ```
+
+      ```bash pnpm
+      pnpm install
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Configure your database connection">
+    Create a `.env` file in the root of the project and set the `DATABASE_URL` environment variable to your PostgreSQL connection string.
+
+    ```bash .env
+    DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE"
+    ```
+
+    YouEyeSea uses Prisma with the `@prisma/extension-accelerate` extension, so `DATABASE_URL` must be a valid PostgreSQL connection string or a Prisma Accelerate URL. The schema file at `prisma/schema.prisma` defines all the models that Prisma will create in your database.
+
+    <Note>
+      For detailed guidance on setting up your PostgreSQL database and running Prisma migrations, see the [database setup guide](/contributing/database-setup).
+    </Note>
+  </Step>
+
+  <Step title="Push the schema to your database">
+    Apply the Prisma schema to your database to create the required tables.
+
+    ```bash
+    npx prisma db push
+    ```
+
+    This creates the `Department`, `Professor`, `Course`, `CourseInstance`, `Comment`, and `Review` tables defined in `prisma/schema.prisma`.
+  </Step>
+
+  <Step title="Place your CSV files">
+    Copy your UIC grade distribution CSV files into the `prisma/grade_distribution_data/` directory. Each file should represent one semester (e.g., `spring_2022.csv`). YouEyeSea's seed script derives the semester name from the filename, so name your files accordingly.
+
+    ```
+    prisma/
+    └── grade_distribution_data/
+        ├── spring_2022.csv
+        ├── fall_2022.csv
+        └── spring_2023.csv
+    ```
+
+    The seed script expects the standard column format from UIC's OIR exports, including fields like `CRS_SUBJ_CD`, `CRS_NBR`, `Primary_Instructor`, `DEPT_CD`, `DEPT_NAME`, and the individual grade columns (`A`, `B`, `C`, `D`, `F`, `W`, etc.).
+  </Step>
+
+  <Step title="Seed the database">
+    Run the seed script to parse your CSV files and populate the database with course instances, professors, departments, and grade data.
+
+    ```bash
+    npx prisma db seed
+    ```
+
+    The script skips rows with missing required fields and logs progress as it processes each row. Seeding time depends on how many CSV files you have and how large they are.
+  </Step>
+
+  <Step title="Generate the search cache">
+    YouEyeSea uses static cache files to power its fuzzy search without hitting the database on every keystroke. After seeding, run the cache generation script to create `courseList.tsx`, `professorList.tsx`, and `subjectList.tsx` in the project root.
+
+    ```bash
+    npm run generate-cache
+    ```
+
+    Re-run this command any time you add new CSV data and reseed the database.
+  </Step>
+
+  <Step title="Start the development server">
+    Start the Next.js development server.
+
+    ```bash
+    npm run dev
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000) in your browser to see your local YouEyeSea instance with your data.
+  </Step>
+</Steps>
+
+## Building for production
+
+To build an optimized production bundle, run:
+
+```bash
+npm run build
+npm run start
+```
+
+YouEyeSea is deployed to [Vercel](https://vercel.com) in production, but any platform that supports Next.js will work. Set the `DATABASE_URL` environment variable in your hosting platform's settings before deploying.
+
+<Tip>
+  If you're deploying to Vercel, add `DATABASE_URL` in **Project Settings → Environment Variables**. Vercel's build step runs `postinstall`, which calls `prisma generate` automatically.
+</Tip>

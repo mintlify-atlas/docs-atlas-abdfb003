@@ -1,0 +1,84 @@
+---
+title: "How to contribute code and bug fixes to YouEyeSea project"
+description: "Learn how to contribute code or fixes to YouEyeSea: the AGPL-3.0 licensed UIC grade distribution dashboard built with Next.js and Prisma."
+---
+
+YouEyeSea is open source and welcomes contributions of all kinds — bug fixes, new features, documentation improvements, and data tooling. This page explains the license, the contribution workflow, and where to find the other guides you'll need to get started.
+
+## License
+
+YouEyeSea is licensed under [AGPL-3.0](https://opensource.org/license/agpl-v3). Key implications for contributors:
+
+- **You retain copyright** over the code you write and contribute.
+- **Derivative works must remain open source** — any modified version you distribute or run as a network service must be released under the same AGPL-3.0 terms.
+- See `LICENSE.txt` in the repository root for the full license text.
+
+## Contribution workflow
+
+<Steps>
+  <Step title="Create or find an issue">
+    Before writing code for a new feature, open an issue in the [GitHub repository](https://github.com/alexjohntomy/you-eye-sea) to describe what you want to build. This avoids duplicated effort and lets maintainers give early feedback. Bug reports can go straight to a PR, but an issue first is still welcome.
+  </Step>
+  <Step title="Fork the repository">
+    Fork `alexjohntomy/you-eye-sea` to your own GitHub account, then clone your fork locally:
+
+    ```bash
+    git clone https://github.com/YOUR_USERNAME/you-eye-sea
+    cd you-eye-sea
+    npm install
+    ```
+  </Step>
+  <Step title="Create a branch">
+    Create a branch named for the fix or feature you're working on:
+
+    ```bash
+    git checkout -b my-feature-name
+    ```
+  </Step>
+  <Step title="Commit your changes">
+    Make your changes, then commit with a clear message describing what changed and why:
+
+    ```bash
+    git add .
+    git commit -m "Add semester comparison chart to course detail page"
+    ```
+  </Step>
+  <Step title="Open a pull request">
+    Push your branch to your fork and open a pull request against the `main` branch of `alexjohntomy/you-eye-sea`. Describe your changes in the PR body and reference the related issue if one exists.
+  </Step>
+</Steps>
+
+## Code style
+
+YouEyeSea uses [Prettier](https://prettier.io) for formatting and ESLint for linting. The Prettier config at `.prettierrc` enforces:
+
+- Double quotes for strings
+- Trailing commas where valid in ES5
+- Semicolons
+- Arrow function parentheses always included
+- Tailwind CSS class sorting via `prettier-plugin-tailwindcss`
+
+Run the linter before opening a PR:
+
+```bash
+npm run lint
+```
+
+Prettier runs automatically on save if you use the [Prettier VS Code extension](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode), or you can format manually with `npx prettier --write .`.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Database setup" icon="database" href="/contributing/database-setup">
+    Set up a local PostgreSQL database and apply Prisma migrations.
+  </Card>
+  <Card title="Data ingestion" icon="file-csv" href="/contributing/data-ingestion">
+    Load UIC grade distribution CSVs with the seed script.
+  </Card>
+  <Card title="Development workflow" icon="terminal" href="/contributing/development">
+    Run the local dev server and understand the project structure.
+  </Card>
+  <Card title="GitHub repository" icon="github" href="https://github.com/alexjohntomy/you-eye-sea">
+    Browse the source code, issues, and pull requests.
+  </Card>
+</CardGroup>

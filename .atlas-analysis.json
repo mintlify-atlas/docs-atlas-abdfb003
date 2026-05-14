@@ -1,0 +1,79 @@
+{
+  "projectType": "saas",
+  "projectName": "YouEyeSea",
+  "projectDescription": "An open-source dashboard for UIC grade distribution data, featuring fuzzy search, fine-grain filtering, discussion boards, and data visualization.",
+  "theme": "almond",
+  "primaryColor": "#a02e3d",
+  "lightColor": "#dfaaad",
+  "darkColor": "#f1e5df",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "self-hosting"]
+          },
+          {
+            "group": "Using YouEyeSea",
+            "pages": [
+              "features/search",
+              "features/explore",
+              "features/course-details",
+              "features/discussions"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "contributing/overview",
+              "contributing/database-setup",
+              "contributing/data-ingestion",
+              "contributing/development"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Data Model",
+            "pages": [
+              "reference/schema",
+              "reference/grade-codes"
+            ]
+          },
+          {
+            "group": "Project",
+            "pages": [
+              "reference/tech-stack",
+              "reference/changelog",
+              "reference/license"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Fuzzy search across all UIC courses and professors",
+    "Grade distribution bar charts filterable by professor and semester",
+    "Advanced explore page with fine-grain filtering and sorting",
+    "Per-course and per-professor discussion boards with comments and star ratings",
+    "Breakdown table with cohort GPA and pass/drop rate statistics",
+    "Open Graph image generation for social sharing",
+    "Prisma + PostgreSQL backend with CSV seed scripts for UIC data",
+    "Dark mode support and responsive mobile design"
+  ],
+  "publicApiSurface": [
+    "GET /course/[slug] — Course details page (e.g. /course/cs-342)",
+    "GET /explore — Advanced search and filter page",
+    "GET /api/og — Open Graph image generation endpoint",
+    "GET /changelog — Version history page",
+    "prisma/seed.ts — CSV ingestion seed script",
+    "scripts/generate-cache.ts — Cache generation script",
+    "Prisma models: Department, Professor, Course, CourseInstance, Comment, Review"
+  ]
+}

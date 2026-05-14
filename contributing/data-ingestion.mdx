@@ -1,0 +1,113 @@
+---
+title: "Loading UIC grade data with the YouEyeSea seed script"
+description: "Download grade distribution CSVs from UIC's Office of Institutional Research and populate your database using the Prisma seed script and cache generator."
+---
+
+YouEyeSea displays grade data sourced from UIC's Office of Institutional Research. To run a local instance with real data, you need to download the official CSVs, place them in the right directory, run the seed script, and then generate the search cache files.
+
+## Get the CSV files
+
+UIC publishes semester-by-semester grade distribution data at:
+
+**[https://oir.uic.edu/data/student-data/grade-distribution/](https://oir.uic.edu/data/student-data/grade-distribution/)**
+
+Download the CSV files for whichever semesters you want to include. Each file covers one semester of grade data.
+
+## Place the files
+
+Put each CSV in the `prisma/grade_distribution_data/` directory:
+
+```
+prisma/
+└── grade_distribution_data/
+    ├── fall_2023.csv
+    ├── spring_2024.csv
+    └── fall_2024.csv
+```
+
+<Warning>
+  The seed script uses the **file basename** (the filename without the extension) as the `semester` identifier stored in the database. For example, a file named `fall_2024.csv` produces records with `semester = "fall_2024"`. Before re-seeding a semester, the script deletes all existing `CourseInstance` rows for that semester, so re-running it on the same file is safe and idempotent.
+</Warning>
+
+## CSV column format
+
+The seed script expects the following columns in each file. These match the headers used in UIC's official exports:
+
+| Column | Description |
+|--------|-------------|
+| `DEPT_CD` | Department code (integer) |
+| `DEPT_NAME` | Department name |
+| `CRS_NBR` | Course number |
+| `CRS_SUBJ_CD` | Course subject code (e.g. `CS`, `MATH`) |
+| `CRS_TITLE` | Course title |
+| `Primary_Instructor` | Instructor full name |
+| `Grade_Regs` | Total students registered for a grade |
+| `A` | Count of A grades |
+| `B` | Count of B grades |
+| `C` | Count of C grades |
+| `D` | Count of D grades |
+| `F` | Count of F grades |
+| `ADV` | Advanced standing credit |
+| `CR` | Credit |
+| `DFR` | Deferred |
+| `I` | Incomplete |
+| `NG` | No grade |
+| `NR` | Not reported |
+| `O` | Other |
+| `PR` | Progress |
+| `S` | Satisfactory |
+| `U` | Unsatisfactory |
+| `W` | Withdrawn |
+
+Rows missing a `Primary_Instructor`, `DEPT_CD`, `CRS_SUBJ_CD`, or `CRS_NBR` are skipped automatically.
+
+## How the seed script works
+
+The seed script at `prisma/seed.ts` uses [PapaParse](https://www.papaparse.com) to parse each CSV and then upserts records into four Prisma models:
+
+1. **`Professor`** — upserted by name. Each unique `Primary_Instructor` value becomes one professor record.
+2. **`Department`** — upserted by `DEPT_CD`. Each unique department code becomes one department record.
+3. **`Course`** — upserted by the composite key `(CRS_SUBJ_CD, CRS_NBR)`. Each unique subject+number pair becomes one course record linked to its department.
+4. **`CourseInstance`** — bulk-inserted at the end. Each row in the CSV (after deduplication of professors, departments, and courses) becomes one course instance record, carrying all 17 grade counts, the `total_students` value from `Grade_Regs`, and the semester identifier derived from the filename.
+
+The script deletes existing `CourseInstance` rows for the same semester before inserting, which lets you re-run it safely after correcting a CSV.
+
+## Run the seed script
+
+```bash
+npx prisma db seed
+```
+
+Prisma reads the seed command from `prisma.config.ts`, which runs `tsx prisma/seed.ts`.
+
+<Info>
+  Seeding a large semester CSV (several thousand rows) can take a few minutes. The script logs each completed row to the console so you can track progress.
+</Info>
+
+## Generate the search cache
+
+After seeding, run the cache generator to produce the static TypeScript files that power the fuzzy search:
+
+```bash
+npm run generate-cache
+```
+
+This queries the database and writes three files to the project root:
+
+| File | Contents |
+|------|----------|
+| `courseList.tsx` | Array of `{ subject, number, title, professor }` objects for every distinct course+professor combination |
+| `professorList.tsx` | Map of professor ID → name |
+| `subjectList.tsx` | Array of distinct subject codes |
+
+<Note>
+  Re-run `npm run generate-cache` any time you seed new semesters so that the search index reflects your latest data.
+</Note>
+
+## Next steps
+
+With data loaded, start the development server to see it in the UI:
+
+<Card title="Development workflow" icon="terminal" href="/contributing/development">
+  Run the local dev server and build the app for production.
+</Card>

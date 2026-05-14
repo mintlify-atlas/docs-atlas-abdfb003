@@ -1,0 +1,114 @@
+---
+title: "Local development workflow for YouEyeSea contributors"
+description: "Clone YouEyeSea, install dependencies, configure environment variables, and run the Next.js dev server to contribute to the project locally."
+---
+
+This guide walks you through setting up a full local development environment for YouEyeSea — from cloning the repository to running the app and building for production.
+
+## Prerequisites
+
+- **Node.js 18 or later** — check with `node --version`
+- **npm** — bundled with Node.js
+- **PostgreSQL** — a running instance with a database you can connect to
+
+## Clone and install
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/alexjohntomy/you-eye-sea
+    cd you-eye-sea
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+
+    The `postinstall` script runs `prisma generate` automatically, so the Prisma client is ready as soon as `npm install` completes.
+  </Step>
+  <Step title="Set environment variables">
+    Create a `.env` file in the project root with your database connection string:
+
+    ```bash
+    DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/youeyesea"
+    ```
+
+    See [Database setup](/contributing/database-setup) for full details on configuring Postgres and running migrations.
+  </Step>
+  <Step title="Start the dev server">
+    ```bash
+    npm run dev
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000) to see the app. The server hot-reloads as you edit files.
+  </Step>
+</Steps>
+
+## Key environment variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | Yes | Postgres connection string used by Prisma |
+
+Set these in `.env` at the project root. The app reads them at runtime via `dotenv/config`.
+
+## Available scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start the Next.js development server with hot reload |
+| `npm run build` | Build the app for production |
+| `npm start` | Start the production server (requires a prior build) |
+| `npm run lint` | Run ESLint across the project |
+| `npm run generate-cache` | Regenerate the static search cache files from the database |
+| `npx prisma db seed` | Seed the database from CSVs in `prisma/grade_distribution_data/` |
+
+## Build and run in production mode
+
+```bash
+npm run build && npm start
+```
+
+The production build outputs to `.next/`. Run this locally to verify the app behaves correctly before deploying.
+
+## Linting
+
+```bash
+npm run lint
+```
+
+ESLint is configured with `eslint-config-next` and `eslint-config-prettier`. Fix all lint errors before opening a pull request.
+
+## Tech stack overview
+
+| Layer | Technology |
+|-------|------------|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4 |
+| UI components | shadcn/ui, Radix UI primitives |
+| Charts | Recharts |
+| ORM | Prisma 7 |
+| Database | PostgreSQL |
+| Search | MiniSearch (client-side fuzzy search) |
+| CSV parsing | PapaParse (seed script only) |
+| Animation | Motion |
+| Fonts | Manrope via `@fontsource/manrope` |
+
+## Development-only tooling
+
+[`react-grab`](https://github.com/nicholasgasior/react-grab) is included as a dev dependency and is loaded only in development mode. It provides a visual element inspector for layout debugging. It does not appear in production builds.
+
+## Loading data
+
+If you're starting fresh, you'll need to seed your database before the app shows any courses. See the guides below:
+
+<CardGroup cols={2}>
+  <Card title="Database setup" icon="database" href="/contributing/database-setup">
+    Apply Prisma migrations and configure connection pooling.
+  </Card>
+  <Card title="Data ingestion" icon="file-csv" href="/contributing/data-ingestion">
+    Download UIC CSVs and run the seed script to populate grade data.
+  </Card>
+</CardGroup>

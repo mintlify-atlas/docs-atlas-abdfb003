@@ -1,0 +1,369 @@
+---
+title: 'Prisma schema reference: all six YouEyeSea data models'
+description: 'Complete reference for all six Prisma models powering YouEyeSea: Department, Professor, Course, CourseInstance, Comment, and Review.'
+keywords: ['prisma', 'schema', 'data model', 'database', 'postgresql', 'grade data']
+---
+
+YouEyeSea stores UIC grade distribution data in a PostgreSQL database managed by Prisma. The schema defines six models that capture departments, courses, professors, per-semester grade records, and user-generated content. Understanding these models helps you navigate the codebase, write queries, and seed your own database.
+
+## Overview of relationships
+
+- `Course` belongs to one `Department` (via `departmentID`).
+- `CourseInstance` links one `Course` to one `Professor` and stores the actual grade counts for a given semester. This is the central model for all grade data.
+- `Comment` can be attached to either a `Course` or a `CourseInstance`.
+- `Review` can be attached to either a `Course` or a `Professor`.
+
+```prisma prisma/schema.prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Department {
+  code    Int      @id
+  name    String
+  courses Course[]
+}
+
+model Professor {
+  id            Int              @id @default(autoincrement())
+  name          String           @unique
+  coursesTaught CourseInstance[]
+  reviews       Review[]
+}
+
+model Course {
+  subject        String
+  number         Int
+  title          String
+  department     Department       @relation(fields: [departmentID], references: [code])
+  departmentID   Int
+  CourseInstance CourseInstance[]
+  comments       Comment[]
+  reviews        Review[]
+
+  @@id(name: "courseName", fields: [subject, number])
+}
+
+// For example, the grade data for CS 342, taught by Professor Mark, in Fall 2025 at 8 AM
+model CourseInstance {
+  courseInstanceID Int       @id @default(autoincrement())
+  course           Course    @relation(fields: [courseID, courseNumber], references: [subject, number])
+  courseID         String
+  courseNumber     Int
+  professor        Professor @relation(fields: [professorID], references: [id])
+  professorID      Int
+  A                Int
+  B                Int
+  C                Int
+  D                Int
+  F                Int
+  ADV              Int
+  CR               Int
+  DFR              Int
+  I                Int
+  NG               Int
+  NR               Int
+  O                Int
+  PR               Int
+  S                Int
+  U                Int
+  W                Int
+  total_students   Int
+  semester         String
+  comments         Comment[]
+
+  @@index([courseID, courseNumber])
+  @@index([professorID])
+}
+
+model Comment {
+  id               Int            @id @default(autoincrement())
+  comment          String
+  date             DateTime       @default(now())
+  author           String?
+  courseInstance   CourseInstance? @relation(fields: [courseInstanceID], references: [courseInstanceID])
+  courseInstanceID Int?
+  course           Course?        @relation(fields: [courseID, courseNumber], references: [subject, number])
+  courseID         String?
+  courseNumber     Int?
+
+  @@index([courseID, courseNumber])
+}
+
+model Review {
+  id           Int        @id @default(autoincrement())
+  review       String
+  stars        Int?
+  date         DateTime   @default(now())
+  author       String?
+  professor    Professor? @relation(fields: [professorID], references: [id])
+  professorID  Int?
+  course       Course?    @relation(fields: [courseID, courseNumber], references: [subject, number])
+  courseID     String?
+  courseNumber Int?
+
+  @@index([courseID, courseNumber])
+  @@index([professorID])
+}
+```
+
+---
+
+## `Department`
+
+Represents an academic department at UIC. Each department has a numeric code used by UIC's official data.
+
+<ResponseField name="code" type="Int" required>
+  Primary key. UIC's numeric department code (e.g., `2650` for Computer Science).
+</ResponseField>
+
+<ResponseField name="name" type="String" required>
+  Full human-readable department name (e.g., `"Computer Science"`).
+</ResponseField>
+
+<ResponseField name="courses" type="Course[]">
+  All courses that belong to this department. Populated via the `Course.departmentID` foreign key.
+</ResponseField>
+
+---
+
+## `Professor`
+
+Represents a UIC instructor. Each professor record is unique by name and aggregates all course sections they have taught.
+
+<ResponseField name="id" type="Int" required>
+  Auto-incremented primary key.
+</ResponseField>
+
+<ResponseField name="name" type="String" required>
+  Instructor's full name. Must be unique across all records.
+</ResponseField>
+
+<ResponseField name="coursesTaught" type="CourseInstance[]">
+  All `CourseInstance` records linked to this professor — one per course section per semester.
+</ResponseField>
+
+<ResponseField name="reviews" type="Review[]">
+  User-submitted reviews targeting this professor.
+</ResponseField>
+
+---
+
+## `Course`
+
+Represents a course offering at UIC, identified by its subject code and course number (e.g., `CS 342`). The composite primary key is `[subject, number]`.
+
+<ResponseField name="subject" type="String" required>
+  Department subject abbreviation (e.g., `"CS"`, `"MATH"`, `"ENGL"`). Part of the composite primary key.
+</ResponseField>
+
+<ResponseField name="number" type="Int" required>
+  Course number (e.g., `342`). Part of the composite primary key.
+</ResponseField>
+
+<ResponseField name="title" type="String" required>
+  Full course title (e.g., `"Software Design"`).
+</ResponseField>
+
+<ResponseField name="department" type="Department" required>
+  The department this course belongs to. Resolved via `departmentID`.
+</ResponseField>
+
+<ResponseField name="departmentID" type="Int" required>
+  Foreign key referencing `Department.code`.
+</ResponseField>
+
+<ResponseField name="CourseInstance" type="CourseInstance[]">
+  All historical grade records for this course across all professors and semesters.
+</ResponseField>
+
+<ResponseField name="comments" type="Comment[]">
+  User-submitted comments attached to this course.
+</ResponseField>
+
+<ResponseField name="reviews" type="Review[]">
+  User-submitted reviews attached to this course.
+</ResponseField>
+
+<Note>
+  The composite `@@id(name: "courseName", fields: [subject, number])` constraint means you must always supply both `subject` and `number` when querying or relating to a `Course`.
+</Note>
+
+---
+
+## `CourseInstance`
+
+The most important model in the schema. Each row represents grade data for one course section taught by one professor in one semester — for example, CS 342 taught by a specific instructor in Fall 2025. Grade counts are stored as raw integers for every UIC grade code.
+
+<ResponseField name="courseInstanceID" type="Int" required>
+  Auto-incremented primary key.
+</ResponseField>
+
+<ResponseField name="courseID" type="String" required>
+  Subject abbreviation of the related course (e.g., `"CS"`). Foreign key component referencing `Course.subject`.
+</ResponseField>
+
+<ResponseField name="courseNumber" type="Int" required>
+  Course number of the related course (e.g., `342`). Foreign key component referencing `Course.number`.
+</ResponseField>
+
+<ResponseField name="professorID" type="Int" required>
+  Foreign key referencing `Professor.id`.
+</ResponseField>
+
+<ResponseField name="A" type="Int" required>
+  Number of students who received an A.
+</ResponseField>
+
+<ResponseField name="B" type="Int" required>
+  Number of students who received a B.
+</ResponseField>
+
+<ResponseField name="C" type="Int" required>
+  Number of students who received a C.
+</ResponseField>
+
+<ResponseField name="D" type="Int" required>
+  Number of students who received a D.
+</ResponseField>
+
+<ResponseField name="F" type="Int" required>
+  Number of students who received an F.
+</ResponseField>
+
+<ResponseField name="ADV" type="Int" required>
+  Advanced standing / transfer credit count.
+</ResponseField>
+
+<ResponseField name="CR" type="Int" required>
+  Credit (pass/fail passing) count.
+</ResponseField>
+
+<ResponseField name="DFR" type="Int" required>
+  Deferred grade count.
+</ResponseField>
+
+<ResponseField name="I" type="Int" required>
+  Incomplete grade count.
+</ResponseField>
+
+<ResponseField name="NG" type="Int" required>
+  No grade reported count.
+</ResponseField>
+
+<ResponseField name="NR" type="Int" required>
+  Not reported count.
+</ResponseField>
+
+<ResponseField name="O" type="Int" required>
+  Other grade count.
+</ResponseField>
+
+<ResponseField name="PR" type="Int" required>
+  In progress count.
+</ResponseField>
+
+<ResponseField name="S" type="Int" required>
+  Satisfactory count.
+</ResponseField>
+
+<ResponseField name="U" type="Int" required>
+  Unsatisfactory count.
+</ResponseField>
+
+<ResponseField name="W" type="Int" required>
+  Withdrawal count.
+</ResponseField>
+
+<ResponseField name="total_students" type="Int" required>
+  Total enrolled students in this section, as reported in UIC's source data.
+</ResponseField>
+
+<ResponseField name="semester" type="String" required>
+  Semester label (e.g., `"Fall 2025"` or `"Spring 2024"`).
+</ResponseField>
+
+<ResponseField name="comments" type="Comment[]">
+  User-submitted comments attached to this specific course instance.
+</ResponseField>
+
+<Note>
+  Two composite indexes are defined on `CourseInstance`: `@@index([courseID, courseNumber])` for course lookups and `@@index([professorID])` for professor lookups. These are essential for query performance when aggregating grade data.
+</Note>
+
+---
+
+## `Comment`
+
+A user-submitted text comment. A comment targets either a specific `CourseInstance` (a particular semester/professor pairing) or a `Course` in general — both foreign key sets are nullable.
+
+<ResponseField name="id" type="Int" required>
+  Auto-incremented primary key.
+</ResponseField>
+
+<ResponseField name="comment" type="String" required>
+  The comment text.
+</ResponseField>
+
+<ResponseField name="date" type="DateTime" required>
+  Timestamp the comment was created. Defaults to the current time.
+</ResponseField>
+
+<ResponseField name="author" type="String">
+  Optional display name for the comment author.
+</ResponseField>
+
+<ResponseField name="courseInstanceID" type="Int">
+  Optional foreign key referencing `CourseInstance.courseInstanceID`. Set when the comment is tied to a specific semester section.
+</ResponseField>
+
+<ResponseField name="courseID" type="String">
+  Optional subject abbreviation. Part of the composite foreign key referencing `Course` when the comment is tied to a course in general.
+</ResponseField>
+
+<ResponseField name="courseNumber" type="Int">
+  Optional course number. Part of the composite foreign key referencing `Course` when the comment is tied to a course in general.
+</ResponseField>
+
+---
+
+## `Review`
+
+A user-submitted review with an optional star rating. A review targets either a `Course` or a `Professor` — both foreign key sets are nullable.
+
+<ResponseField name="id" type="Int" required>
+  Auto-incremented primary key.
+</ResponseField>
+
+<ResponseField name="review" type="String" required>
+  The review text.
+</ResponseField>
+
+<ResponseField name="stars" type="Int">
+  Optional star rating (typically 1–5).
+</ResponseField>
+
+<ResponseField name="date" type="DateTime" required>
+  Timestamp the review was created. Defaults to the current time.
+</ResponseField>
+
+<ResponseField name="author" type="String">
+  Optional display name for the review author.
+</ResponseField>
+
+<ResponseField name="professorID" type="Int">
+  Optional foreign key referencing `Professor.id`. Set when the review targets a professor.
+</ResponseField>
+
+<ResponseField name="courseID" type="String">
+  Optional subject abbreviation. Part of the composite foreign key referencing `Course` when the review targets a course.
+</ResponseField>
+
+<ResponseField name="courseNumber" type="Int">
+  Optional course number. Part of the composite foreign key referencing `Course` when the review targets a course.
+</ResponseField>

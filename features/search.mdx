@@ -1,0 +1,65 @@
+---
+title: "Search for UIC courses and professors on YouEyeSea"
+description: "Use the YouEyeSea home page search bar to find any UIC course by code, title, or professor name. Partial matches and typos are tolerated."
+---
+
+The YouEyeSea home page gives you a single search bar that queries every course and professor in the database. You can type a course code like `CS 342`, a partial title, or a professor's last name and get results immediately — no need to know the exact spelling.
+
+## How the search bar works
+
+The search bar uses fuzzy matching, so partial input and minor typos still return relevant results. As you type, a results panel drops down with matching courses and professors grouped separately. Selecting a result takes you directly to that course's detail page.
+
+<Steps>
+  <Step title="Open the home page">
+    Navigate to [youeyesea.com](https://youeyesea.com). The search bar receives focus automatically on desktop.
+  </Step>
+  <Step title="Type a course code, title, or professor name">
+    Enter any part of what you're looking for. For example, typing `calc` will surface calculus courses across multiple departments. Typing a professor's last name surfaces every course they have taught.
+  </Step>
+  <Step title="Select a result">
+    Click or press **Enter** on a result to go to that course's grade distribution page. The URL follows the pattern `/course/[subject]-[number]`, for example `/course/cs-342`.
+  </Step>
+</Steps>
+
+<Tip>
+  Searching by subject code (e.g., `CS`, `MATH`, `BIOS`) narrows results faster than typing a full course name. The placeholder cycles through "Search for a course...", "Search for a title...", and "Search for a professor..." to remind you of all three modes.
+</Tip>
+
+## Command palette
+
+You can open a quick-navigation search from anywhere on the site using the keyboard shortcut **Cmd+K** on macOS or **Ctrl+K** on Windows and Linux. The command palette lets you jump to any course without returning to the home page first.
+
+## URL structure for course pages
+
+Every course has a permanent URL at `/course/[subject]-[number]`. The subject is the department code in lowercase and the number is the four-digit course number. Examples:
+
+| Course | URL |
+|--------|-----|
+| `CS 342` | `/course/cs-342` |
+| `MATH 180` | `/course/math-180` |
+| `BIOS 100` | `/course/bios-100` |
+
+You can link directly to any course page by constructing its URL in this format.
+
+## What the search covers
+
+<Tabs>
+  <Tab title="By course code">
+    Type the subject abbreviation followed by the course number, with or without a space: `CS342`, `cs 342`, and `CS 342` all work. The search is case-insensitive.
+  </Tab>
+  <Tab title="By course title">
+    Type keywords from the official course title as it appears in the UIC catalog. For example, "data structures" will match `CS 251 – Data Structures`.
+  </Tab>
+  <Tab title="By professor name">
+    Type a professor's first or last name. Results show all courses that professor has taught, so you can compare their grade distributions across subjects.
+  </Tab>
+</Tabs>
+
+<CardGroup cols={2}>
+  <Card title="Course details" icon="chart-bar" href="/features/course-details">
+    Learn how to read a course's grade distribution chart, switch professors and semesters, and interpret the stats panel.
+  </Card>
+  <Card title="Explore & filter" icon="table-columns" href="/features/explore">
+    Browse and sort all UIC courses at once using the Explore page.
+  </Card>
+</CardGroup>
